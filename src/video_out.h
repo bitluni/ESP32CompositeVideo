@@ -34,6 +34,7 @@
 #include "esp_attr.h"
 #include "esp_intr_alloc.h"
 #include "esp_err.h"
+#include "esp_idf_version.h"
 #include "soc/gpio_reg.h"
 #include "soc/rtc.h"
 #include "soc/soc.h"
@@ -52,6 +53,34 @@
 #if !defined(SUPPORT_NTSC) && !defined(SUPPORT_PAL)
     #define SUPPORT_NTSC 1
     #define SUPPORT_PAL 1
+#endif
+
+// Compatibility shim for the ESP-IDF APLL API.
+//
+// In ESP-IDF < 5.0 the APLL was configured with a single call:
+//     rtc_clk_apll_enable(bool enable, uint32_t sdm0, uint32_t sdm1,
+//                         uint32_t sdm2, uint32_t o_div)
+// From ESP-IDF 5.0 onwards that call was split into two:
+//     rtc_clk_apll_enable(bool enable)
+//     rtc_clk_apll_coeff_set(uint32_t o_div, uint32_t sdm0,
+//                            uint32_t sdm1, uint32_t sdm2)
+// Wrap the new API behind the old signature so the rest of the
+// library can keep using the historical 5-argument form.
+#if ESP_IDF_VERSION_MAJOR >= 5
+static inline void rtc_clk_apll_enable_compat(bool enable,
+                                              uint32_t sdm0,
+                                              uint32_t sdm1,
+                                              uint32_t sdm2,
+                                              uint32_t o_div) {
+    if (enable) {
+        rtc_clk_apll_enable(true);
+        rtc_clk_apll_coeff_set(o_div, sdm0, sdm1, sdm2);
+    } else {
+        rtc_clk_apll_enable(false);
+    }
+}
+#define rtc_clk_apll_enable(enable, sdm0, sdm1, sdm2, o_div) \
+    rtc_clk_apll_enable_compat(enable, sdm0, sdm1, sdm2, o_div)
 #endif
 
 #ifdef IR_PIN
@@ -276,12 +305,12 @@ lldesc_t _dma_desc[4] = {0};
 intr_handle_t _isr_handle;
 
 extern "C"
-void IRAM_ATTR video_isr(volatile void* buf);
+void video_isr(volatile void* buf);  // IRAM_ATTR only on the definition below
 
 // simple isr
 static void IRAM_ATTR i2s_intr_handler_video(void *arg) {
     if (I2S0.int_st.out_eof)
-        video_isr(((lldesc_t*)I2S0.out_eof_des_addr)->buf); // get the next line of video
+        video_isr((volatile void*)((lldesc_t*)I2S0.out_eof_des_addr)->buf); // get the next line of video
     I2S0.int_clr.val = I2S0.int_st.val;                     // reset the interrupt
 }
 
@@ -309,7 +338,7 @@ static esp_err_t start_dma(int line_width,int samples_per_cc, int ch = 1)
     for (int i = 0; i < 2; i++) {
         int n = line_width*2*ch;
         if (n >= 4092) {
-            printf("DMA chunk too big:%s\n",n);
+            printf("DMA chunk too big:%d\n",n);
             return -1;
         }
         _dma_desc[i].buf = (uint8_t*)heap_caps_calloc(1, n, MALLOC_CAP_DMA);
@@ -357,7 +386,7 @@ static esp_err_t start_dma(int line_width,int samples_per_cc, int ch = 1)
     I2S0.clkm_conf.clka_en = 1;                 // Set this bit to enable clk_apll.
     I2S0.fifo_conf.tx_fifo_mod = (ch == 2) ? 0 : 1; // 32-bit dual or 16-bit single channel data
 
-    dac_output_enable(DAC_CHANNEL_1);           // DAC, video on GPIO25
+    dac_output_enable(DAC_CHAN_0);             // DAC, video on GPIO25
     dac_i2s_enable();                           // start DAC!
 
     I2S0.conf.tx_start = 1;                     // start DMA!
@@ -390,9 +419,17 @@ void video_init_hw(int line_width, int samples_per_cc)
     //                   |
     //                   v gnd
 
+    // Arduino-ESP32 3.x replaced the channel-based LEDC API
+    // (ledcSetup/ledcAttachPin/ledcWrite(channel,...)) with a pin-based
+    // API (ledcAttach/ledcWrite(pin,...)). Use whichever is available.
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+    ledcAttach(AUDIO_PIN, 2000000, 7);   // 625000 khz is as fast as we go w 7 bits
+    ledcWrite(AUDIO_PIN, 0);
+#else
     ledcSetup(0,2000000,7);    // 625000 khz is as fast as we go w 7 bits
     ledcAttachPin(AUDIO_PIN, 0);
     ledcWrite(0,0);
+#endif
 
     //  IR input if used
 #ifdef IR_PIN
@@ -627,7 +664,7 @@ void video_init(VideoStandard standard)
             dst[0^1] = P0;
             dst[1^1] = P1;
             color = p[c1];
-            dst[2^1] = P2;
+            dst[0x2^1] = P2;
             dst[3^1] = P3;
             color = p[c2];
             dst[4^1] = P0;
@@ -655,7 +692,7 @@ void video_init(VideoStandard standard)
             c3 = (c3 & 0xF0) + y3;
 
             color = p[c0];
-            dst[10^1] = P2;
+            dst[0xa^1] = P2;
             dst[11^1] = P3;
             color = p[c1];
             dst[12^1] = P0;
