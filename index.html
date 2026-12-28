@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <title>Composite Dreams · ESP32 Video Lab</title>
+  <style>
+    :root { color-scheme: dark; --paper:#e9e4ce; --muted:#aaa995; --lime:#d4ff53; --rust:#ff725e; --line:#545644; }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--paper); background:#11120f; font:16px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    a { color:var(--lime); text-decoration-thickness:1px; text-underline-offset:4px }
+    a:hover { color:#fff }
+    .wrap { width:min(1100px, calc(100% - 36px)); margin:auto }
+    header { padding:34px 0 22px; border-bottom:1px solid var(--line) }
+    .eyebrow { color:var(--lime); font-size:.78rem; letter-spacing:.16em; text-transform:uppercase }
+    h1 { margin:.5rem 0; font:900 clamp(2.2rem, 8vw, 5.7rem)/.92 system-ui, sans-serif; letter-spacing:-.065em; text-transform:uppercase }
+    h1 span { color:var(--rust) }
+    .lede { max-width:660px; color:var(--muted); font:1.08rem/1.6 system-ui,sans-serif }
+    main { padding:28px 0 52px }
+    .screen { position:relative; overflow:hidden; border:1px solid #73745e; background:linear-gradient(135deg,#292d22,#12140f 70%); box-shadow:0 12px 48px #0009; }
+    .screen::after { pointer-events:none; content:""; position:absolute; inset:0; opacity:.12; background:repeating-linear-gradient(0deg,transparent 0 3px,#e8f6c4 4px,transparent 5px); }
+    .video { position:relative; z-index:1; width:100%; aspect-ratio:16/9; display:block; border:0; background:#090a08 }
+    .caption { display:flex; justify-content:space-between; gap:1rem; padding:11px 14px; color:var(--muted); border-top:1px solid var(--line); font-size:.75rem }
+    .caption b { color:var(--lime); font-weight:500 }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; margin-top:22px; background:var(--line); border:1px solid var(--line) }
+    article { padding:19px; background:#171813 }
+    h2 { margin:0 0 10px; color:var(--lime); font-size:.85rem; letter-spacing:.08em; text-transform:uppercase }
+    p { margin:.4rem 0; color:#cbc9b8; font: .98rem/1.55 system-ui,sans-serif }
+    code { color:#fff1a8; font: .88em ui-monospace,monospace }
+    .wire { display:inline-block; margin:6px 0 12px; padding:8px 12px; border:1px solid var(--rust); color:var(--rust); }
+    footer { padding:18px 0 30px; border-top:1px solid var(--line); color:var(--muted); font-size:.78rem }
+    @media(max-width:700px) { .grid { grid-template-columns:1fr } .caption { flex-direction:column; gap:.2rem } }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="eyebrow">A little television, made by a tiny computer</div>
+    <h1>Composite<br><span>Dreams</span></h1>
+    <p class="lede">An ESP32 paints pictures onto the familiar yellow socket: simple graphics, spinning 3D meshes, and a bobbling Max Headroom cameo. The signal is built in software, one bright frame at a time.</p>
+  </div></header>
+  <main class="wrap">
+    <div class="screen">
+      <iframe class="video" src="https://www.youtube-nocookie.com/embed/5t1_XNc3vNw" title="ESP32 composite video project demo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      <div class="caption"><b>FIELD TAPE 01 · ESP32 COMPOSITE VIDEO</b><span>Press play to tune in ↗</span></div>
+    </div>
+    <section class="grid" aria-label="Project notes">
+      <article><h2>01 / The signal</h2><p>The ESP32 generates a composite video signal and sends it straight to a display. One example renders a 3D mesh; another demonstrates the available 2D graphics functions.</p></article>
+      <article><h2>02 / The cable</h2><p>Connect ESP32 <code>GPIO 25</code> to the center pin of the yellow AV connector. Connect ground to its outer ring.</p><div class="wire">GPIO 25 ───► yellow AV center</div></article>
+      <article><h2>03 / The toolkit</h2><p><code>Image2Header</code> turns image files into C++ headers. <code>StlConverter2</code> prepares mesh assets. The CompositeVideo examples put the pixels on screen.</p><p>There’s also a bobbling Max Headroom addition from Quinn.</p></article>
+    </section>
+    <p style="margin-top:20px">See the <a href="https://www.youtube.com/watch?v=oj5kp50e5Yk">Max Headroom build clip</a> · visit <a href="http://bitluni.net/esp32-composite-video">bitluni’s project page</a> for updates.</p>
+  </main>
+  <footer><div class="wrap">Fork by qcarver · Original project by bitluni · CC0 · Attribution appreciated</div></footer>
+</body>
+</html>
